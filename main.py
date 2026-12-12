@@ -1,5 +1,8 @@
 import streamlit as st
-from backend import predict_price
+import plotly.express as px
+
+from datetime import datetime
+from backend import predict_price, price_trend
 
 st.set_page_config(
     page_title = 'HDB Resale Price Predictor',
@@ -83,7 +86,27 @@ if estimate_price:
             st.metric(label = 'Price per sqm', value = f'${(predicted_price / floor_area):,.2f}', width = 'stretch')
 
         with col9:
-            st.metric(label = 'Remaining lease', value = '69 years', width = 'stretch')
+            st.metric(label = 'Remaining lease', value = f'{remaining_lease_years} years {remaining_lease_months} months', width = 'stretch')
 
 
+    col10, col11 = st.columns([1,1])
+    with col10:
+        with st.container(border = True, width = 'stretch'):
+            with st.spinner('Plotting price trends...'):
+                df = price_trend(town = town, flat_type = flat_type, flat_model = flat_model)
+                fig = px.line(df, x = 'month', y = 'resale_price', 
+                            title = f'Price trend in {town} for {flat_type} {flat_model} flats', 
+                            subtitle = 'Graph shows the yearly average value for your flat type and model in your town',
+                            markers = True)
+
+                current_year = int(datetime.now().strftime('%Y'))
+                
+                fig_scatter = fig.add_scatter(x = [current_year], y = [predicted_price], mode = 'markers', 
+                                marker = dict(size = 10, color = 'red'), name = 'Your estimated resale price')
+
+                st.plotly_chart(fig)
+
+
+
+st.session_state
         

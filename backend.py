@@ -64,6 +64,9 @@ predictor_model = PricePredictorV0().to(device)
 predictor_model.load_state_dict(torch.load(f = 'models/model_V2.pth'))
 
 
+full_data_df = pd.read_csv('data.csv')
+
+
 def process_df(flat_type, flat_model, town, floor_area, storey, lease_commence_date, 
                remaining_lease_years, remaining_lease_months):
     df  = pd.DataFrame([{col: 0 for col in columns}], dtype = object)
@@ -100,11 +103,29 @@ def model_predict(features, model = predictor_model):
     return prediction_label
 
 
-def predict_price(flat_type, flat_model, town, floor_area, storey, lease_commence_date, remaining_lease_years, remaining_lease_months):
-    features = process_df(flat_type, flat_model, town, floor_area, storey, lease_commence_date, remaining_lease_years, remaining_lease_months)
+def predict_price(flat_type, flat_model, town, floor_area, storey, lease_commence_date, 
+                  remaining_lease_years, remaining_lease_months):
+    
+    features = process_df(flat_type, flat_model, town, floor_area, storey, lease_commence_date, 
+                          remaining_lease_years, remaining_lease_months)
 
     price = model_predict(features = features)
     return price
+
+
+def price_trend(town, flat_type, flat_model, df = full_data_df):
+    df_filtered = df[['month', 'town', 'flat_type', 'flat_model', 'resale_price']].copy()
+    df_filtered = df_filtered.loc[(df_filtered['town'] == town) & (df_filtered['flat_type'] == flat_type) 
+                                  & (df_filtered['flat_model'] == flat_model), 
+                                  ['month', 'resale_price']]
+
+    df_filtered['month'] = pd.to_datetime(df_filtered['month'])
+
+    df_averaged = df_filtered.groupby(df_filtered['month'].dt.year)['resale_price'].mean().reset_index()
+
+    return df_averaged
+
+
 
 
 
