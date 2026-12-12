@@ -1,7 +1,8 @@
 import streamlit as st
+from backend import predict_price
 
 st.set_page_config(
-    page_title = 'HDP Resale Price Predictor',
+    page_title = 'HDB Resale Price Predictor',
     layout = 'wide'
 )
 
@@ -22,19 +23,29 @@ STOREY_RANGE = ['01 TO 03', '04 TO 06', '07 TO 09', '10 TO 12', '13 TO 15',
 
 LEASE_COMMENCE_DATES = [i for i in range(1966, 2024 , 1)]
 
+FLAT_MODELS = ['Improved', 'New Generation', 'DBSS', 'Standard',
+ 'Apartment', 'Simplified', 'Model A', 'Premium Apartment',
+ 'Adjoined flat', 'Model A-Maisonette', 'Maisonette', 'Type S1', 
+ 'Type S2', 'Model A2', 'Terrace', 'Improved-Maisonette',
+ 'Premium Maisonette', 'Multi Generation', 'Premium Apartment Loft', '2-room',
+ '3Gen']
+
+
 st.title("What's my HDB worth?")
 
+# Section for user to input flat type
 with st.container(border = True, width = 'stretch'):
     with st.form('Estimate flat price', border = False):
         flat_type = st.pills('Flat type', FLAT_TYPES, selection_mode = 'single')
+        flat_model = st.selectbox(label = 'Flat Model', options = FLAT_MODELS, width = 475, key = 'flat_model')
 
-        col1, col2, col3, col4 = st.columns([1,1,1,1], width = 'stretch')
+        col1, col2, col3, col4, col5, col6 = st.columns([1,1,1,1,1,1], width = 'stretch')
 
         with col1:
             town = st.selectbox(label = 'Town', options = TOWNS, key = 'town')
 
         with col2:
-            floor_area = st.text_input(label = 'Floor area (sqm)', key = 'floor_area')
+            floor_area = st.number_input(label = 'Floor area (sqm)', min_value = 20, step = 1, format = '%d', key = 'floor_area')
 
         with col3:
             storey = st.selectbox(label = 'Storey', options = STOREY_RANGE, key = 'storey')
@@ -43,10 +54,36 @@ with st.container(border = True, width = 'stretch'):
             lease_commence_date = st.selectbox(label = 'Lease commnce date', options = LEASE_COMMENCE_DATES, 
                                                key = 'lease_commence_date')
 
+        with col5:
+            remaining_lease_years = st.number_input(label = 'Remaining Lease (years)', min_value = 1, step = 1, format = '%d', key = 'remaining_lease_years')
+            
+
+        with col6:
+            remaining_lease_months = st.number_input(label = 'Remaining Lease (months)', min_value = 0, step = 1, format = '%d', key = 'remaining_lease_months')
+            
+
         estimate_price = st.form_submit_button(label = 'Estimate price', key = 'estimate_price')
 
 
+# Section to display estimated resale price data
+if estimate_price:
+    with st.spinner('Estimating resale value...'):
+        predicted_price = predict_price(flat_type = flat_type, flat_model = flat_model, town = town,
+                                        floor_area = floor_area, storey = storey, lease_commence_date = lease_commence_date,
+                                        remaining_lease_years = remaining_lease_years, remaining_lease_months = remaining_lease_months)
+    
 
+    with st.container(border = True, width = 'stretch'):
+        col7, col8, col9 = st.columns([1,1,1])
+
+        with col7:
+            st.metric(label = 'Estimated resale price', value = f'${predicted_price:,}', width = 'stretch')
+
+        with col8:
+            st.metric(label = 'Price per sqm', value = f'${(predicted_price / floor_area):,.2f}', width = 'stretch')
+
+        with col9:
+            st.metric(label = 'Remaining lease', value = '69 years', width = 'stretch')
 
 
         
