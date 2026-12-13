@@ -137,6 +137,21 @@ def price_by_storey(town, flat_type, flat_model, df = full_data_df):
     return df_averaged
 
 
+def compare_estimates(town, flat_type, flat_model, df = full_data_df):
+    df_filtered = df[['town', 'flat_type', 'flat_model', 'storey_range', 'resale_price']].copy()
+    df_filtered = df_filtered.loc[(df_filtered['town'] == town) & (df_filtered['flat_type'] == flat_type) 
+                                      & (df_filtered['flat_model'] == flat_model), 
+                                      ['resale_price']]
+
+    minimum = df_filtered['resale_price'].min()
+    maximum = df_filtered['resale_price'].max()
+    num_of_sales = len(df_filtered)
+    return minimum, maximum, num_of_sales
+
+
+
+
+
 
 
     
