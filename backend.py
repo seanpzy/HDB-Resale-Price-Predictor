@@ -125,7 +125,16 @@ def price_trend(town, flat_type, flat_model, df = full_data_df):
 
     return df_averaged
 
+def price_by_storey(town, flat_type, flat_model, df = full_data_df):
+    df_filtered = df[['town', 'flat_type', 'flat_model', 'storey_range', 'resale_price']].copy()
+    df_filtered = df_filtered.loc[(df_filtered['town'] == town) & (df_filtered['flat_type'] == flat_type) 
+                                  & (df_filtered['flat_model'] == flat_model), 
+                                  ['storey_range', 'resale_price']]
 
+
+    df_averaged = df_filtered.groupby(df_filtered['storey_range'])['resale_price'].mean().reset_index()
+
+    return df_averaged
 
 
 

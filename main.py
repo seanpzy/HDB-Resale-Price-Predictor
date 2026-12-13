@@ -2,7 +2,7 @@ import streamlit as st
 import plotly.express as px
 
 from datetime import datetime
-from backend import predict_price, price_trend
+from backend import predict_price, price_trend, price_by_storey
 
 st.set_page_config(
     page_title = 'HDB Resale Price Predictor',
@@ -105,6 +105,13 @@ if estimate_price:
                                 marker = dict(size = 10, color = 'red'), name = 'Your estimated resale price')
 
                 st.plotly_chart(fig)
+
+    with col11:
+        with st.container(border = True, width = 'stretch'):
+            df = price_by_storey(town = town, flat_type = flat_type, flat_model = flat_model)
+
+            fig = px.bar(df, x = 'resale_price', y = 'storey_range', orientation = 'h')
+            st.plotly_chart(fig)
 
 
 
