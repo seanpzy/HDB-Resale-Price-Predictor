@@ -56,19 +56,19 @@ with st.container(border = True, width = 'stretch'):
         flat_type = st.pills('Flat type', FLAT_TYPES, selection_mode = 'single', default = '1 ROOM')
         flat_model = st.selectbox(label = 'Flat Model', options = FLAT_MODELS, width = 475, key = 'flat_model')
 
-        col1, col2, col3, col4, col5, col6 = st.columns([1,1,1,1,1,1], width = 'stretch')
+        col_1, col_2, col_3, col_4 = st.columns([1,1,1,1], width = 'stretch')
 
-        with col1:
+        with col_1:
             town = st.selectbox(label = 'Town', options = TOWNS, key = 'town')
 
-        with col2:
+        with col_2:
             floor_area = st.number_input(label = 'Floor area (sqm)', min_value = 30, max_value = 270, 
                                          step = 1, format = '%d', key = 'floor_area')
 
-        with col3:
+        with col_3:
             storey = st.selectbox(label = 'Storey', options = STOREY_RANGE, key = 'storey')
 
-        with col4:
+        with col_4:
             lease_commence_date = st.selectbox(label = 'Lease commnce date', options = LEASE_COMMENCE_DATES, 
                                                key = 'lease_commence_date')
             
@@ -92,30 +92,30 @@ if estimate_price:
         
 
         with st.container(border = True, width = 'stretch'):
-            col7, col8, col9 = st.columns([1,1,1])
+            col_5, col_6, col_7 = st.columns([1,1,1])
 
-            with col7:
+            with col_5:
                 st.metric(label = 'Estimated resale price', value = f'${predicted_price:,}', border = True, width = 'stretch')
 
-            with col8:
+            with col_6:
                 st.metric(label = 'Price per sqm', value = f'${(predicted_price / floor_area):,.2f}', border = True, width = 'stretch')
 
-            with col9:
+            with col_7:
                 st.metric(label = 'Remaining lease', value = f'{remaining_lease_years} years {remaining_lease_months} months', 
                         border = True, width = 'stretch')
 
 
-        col10, col11 = st.columns([1,1])
-        with col10:
+        col_8, col_9 = st.columns([1,1])
+        with col_8:
             with st.container(border = True, width = 'stretch'):
-                df, data_available = price_trend(town = town, flat_type = flat_type, flat_model = flat_model)
+                df, lowest_year = price_trend(town = town, flat_type = flat_type, flat_model = flat_model)
 
-                if data_available is False:
+                if lowest_year is False:
                     st.subheader(f'No data available for {flat_type} {flat_model} flats in {town}')
 
                 else:
                     fig = px.line(df, x = 'month', y = 'resale_price', labels = {'month' : 'Year', 'resale_price' : 'Resale Price'},
-                                title = f'Price trend since 2017 in {town} for {flat_type} {flat_model} flats', 
+                                title = f'Price trend since {lowest_year} in {town} for {flat_type} {flat_model} flats', 
                                 subtitle = 'Graph shows the yearly average value for your flat type and model in your town',
                                 markers = True)
 
@@ -128,33 +128,38 @@ if estimate_price:
                     st.plotly_chart(fig)
 
 
-        with col11:
+        with col_9:
             with st.container(border = True, width = 'stretch'):
-                minimum, maximum, num_of_sales = compare_estimates(town = town, flat_type = flat_type, flat_model = flat_model)
+                bottom_quantile, top_quantile, num_of_sales, recent_date_data = compare_estimates(town = town, flat_type = flat_type, 
+                                                                                     flat_model = flat_model)
 
-                fig = px.line(title = 'Where your estimate sits', 
-                            subtitle = f'Based on {num_of_sales} sales of {flat_type} {flat_model} flats in {town} from 2017 onwards', 
-                            x = [minimum, maximum], y = [0, 0], 
-                            labels = {'x' : 'Resale price', 'y' : ''}, markers = True)
+                if recent_date_data is False:
+                    st.subheader(f'No data available for {flat_type} {flat_model} flats in {town}')
 
-                fig.update_traces(line_width = 20)
-                fig.update_yaxes(visible = False)
+                else:
+                    fig = px.line(title = 'Where your estimate sits', 
+                                subtitle = f'Based on {num_of_sales} sales of {flat_type} {flat_model} flats in {town} from {recent_date_data}', 
+                                x = [bottom_quantile, top_quantile], y = [0, 0], 
+                                labels = {'x' : 'Resale price', 'y' : ''}, markers = True)
 
-                fig.add_annotation(x = minimum, y = 0, text = f'Low end: ${minimum:,.0f}', showarrow = False, yshift = 25, 
-                                font = dict(size = 14, color = 'white'))
-                
-                fig.add_annotation(x = maximum, y = 0, text = f'High End: ${maximum:,.0f}', showarrow = False, yshift = 25, 
-                                font = dict(size = 14, color = 'white'))
-                
-                fig.add_scatter(x = [predicted_price], y = [0], mode = 'markers', 
-                                marker = dict(size = 13, color = 'red'), name = f'Your estimated resale value: ${predicted_price:,.0f}')
+                    fig.update_traces(line_width = 20)
+                    fig.update_yaxes(visible = False)
 
-                st.plotly_chart(fig)
+                    fig.add_annotation(x = bottom_quantile, y = 0, text = f'Low end (10th percentile): ${bottom_quantile:,.0f}', 
+                                       showarrow = False, yshift = 25, font = dict(size = 14, color = 'white'))
+                    
+                    fig.add_annotation(x = bottom_quantile, y = 0, text = f'High End: ${top_quantile:,.0f}', 
+                                       showarrow = False, yshift = 25, font = dict(size = 14, color = 'white'))
+                    
+                    fig.add_scatter(x = [predicted_price], y = [0], mode = 'markers', 
+                                    marker = dict(size = 13, color = 'red'), name = f'Your estimated resale value: ${predicted_price:,.0f}')
+
+                    st.plotly_chart(fig)
             
 
-        col12, col13 = st.columns([1,1])
+        col_10, col_11 = st.columns([1,1])
 
-        with col12:
+        with col_10:
             with st.container(border = True, width = 'stretch'):
                     df, recent_date_data = price_by_storey(town = town, flat_type = flat_type, flat_model = flat_model)
 
@@ -167,7 +172,7 @@ if estimate_price:
                         
                         st.plotly_chart(fig)
 
-        with col13:
+        with col_11:
             with st.container(border = True, width = 'stretch'):
                 df, current_year = compare_by_lease(town = town, flat_type = flat_type, flat_model = flat_model)
 

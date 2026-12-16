@@ -4,7 +4,7 @@ import torch
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
 from dataframe_transformation import convert_df, extract_year
-from models.model import PricePredictorV0
+from models.model import PricePredictorV1
 
 columns = ['month', 'flat_type', 'storey_range', 'floor_area_sqm',
  'lease_commence_date', 'remaining_lease', 'town_ANG MO KIO', 'town_BEDOK',
@@ -23,7 +23,7 @@ columns = ['month', 'flat_type', 'storey_range', 'floor_area_sqm',
 CURRENT_YEAR = datetime.now().strftime('%Y')
 
 
-predictor_model = PricePredictorV0().to('cpu')
+predictor_model = PricePredictorV1().to('cpu')
 predictor_model.load_state_dict(torch.load(f = 'models/model_V3.pth', map_location = torch.device('cpu')))
 
 
@@ -109,8 +109,9 @@ def price_trend(town, flat_type, flat_model, df = full_data_df):
         df_filtered['month'] = pd.to_datetime(df_filtered['month'])
 
         df_averaged = df_filtered.groupby(df_filtered['month'].dt.year)['resale_price'].mean().reset_index()
+        lowest_year = df_averaged['month'].min()[0:4]
 
-        return (df_averaged, True)
+        return (df_averaged, lowest_year)
 
 
 def price_by_storey(town, flat_type, flat_model):
@@ -126,17 +127,19 @@ def price_by_storey(town, flat_type, flat_model):
         return (None, False)
 
 
-def compare_estimates(town, flat_type, flat_model, df = full_data_df):
+def compare_estimates(town, flat_type, flat_model):
+    df, recent_data_date = most_recent_year(town = town, flat_type = flat_type, flat_model = flat_model)
 
-    df_filtered = df[['town', 'flat_type', 'flat_model', 'resale_price']].copy()
-    df_filtered = df_filtered.loc[(df_filtered['town'] == town) & (df_filtered['flat_type'] == flat_type) 
-                                      & (df_filtered['flat_model'] == flat_model) & (df['month'].str.contains(CURRENT_YEAR)), 
-                                      ['resale_price']]
+    if recent_data_date:
+        df_filtered = df[['resale_price']]
+        bottom_quantile = df_filtered['resale_price'].quantile(0.1)
+        top_quantile = df_filtered['resale_price'].quantile(0.9)
+        num_of_sales = len(df_filtered)
+        return (bottom_quantile, top_quantile, num_of_sales, recent_data_date)
 
-    minimum = df_filtered['resale_price'].min()
-    maximum = df_filtered['resale_price'].max()
-    num_of_sales = len(df_filtered)
-    return minimum, maximum, num_of_sales
+    elif recent_data_date is False:
+        return (None, None, None, False)
+    
 
 
 def compare_by_lease(town, flat_type, flat_model, df = full_data_df):
