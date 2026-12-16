@@ -101,3 +101,15 @@ def convert_df(df):
 
     return df_scaled
 
+
+def extract_year(date):
+    if date[0] == '0':
+        year = date[1]
+        return int(year)
+
+    else:
+        year = date[0:2]
+        return int(year)
+
+
+
