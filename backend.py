@@ -4,7 +4,7 @@ import torch
 from datetime import datetime
 from dateutil.relativedelta import relativedelta
 from dataframe_transformation import convert_df, extract_year
-from models.model import PricePredictorV1
+from models.model import PricePredictorV2
 
 columns = ['month', 'flat_type', 'storey_range', 'floor_area_sqm',
  'lease_commence_date', 'remaining_lease', 'town_ANG MO KIO', 'town_BEDOK',
@@ -23,7 +23,7 @@ columns = ['month', 'flat_type', 'storey_range', 'floor_area_sqm',
 CURRENT_YEAR = datetime.now().strftime('%Y')
 
 
-predictor_model = PricePredictorV1().to('cpu')
+predictor_model = PricePredictorV2().to('cpu')
 predictor_model.load_state_dict(torch.load(f = 'models/model_V3.pth', map_location = torch.device('cpu')))
 
 
@@ -139,57 +139,48 @@ def compare_estimates(town, flat_type, flat_model):
 
     elif recent_data_date is False:
         return (None, None, None, False)
-    
 
 
 def compare_by_lease(town, flat_type, flat_model, df = full_data_df):
+     df, recent_data_date = most_recent_year(town = town, flat_type = flat_type, flat_model = flat_model)
+
+     if recent_data_date:
+         df['remaining_lease'] = df['remaining_lease'].apply(lambda x: extract_year(x))
+         df_filtered = df['remaining_lease', 'resale_price']
+
+         labels = ['1-10', '11-20', '21-30', '31-40', '41-50', '51-60', '61-70', '71-80', '81-90', '91-99']
+         bins = [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 99]
+
+         df_filtered['lease_group'] = pd.cut(df_filtered['remaining_lease'], bins = bins, labels = labels, include_lowest = True)
+
+         df_grouped = df_filtered.groupby(df_filtered['lease_group'])['resale_price'].mean().reset_index()
+         return (df_grouped, recent_data_date)
+    
+
+     elif recent_data_date is False:
+         return(None, False)
      
-     df_filtered = df[['month', 'town', 'flat_type', 'flat_model', 'remaining_lease', 'resale_price']].copy()
 
-     df_filtered['remaining_lease'] = df_filtered['remaining_lease'].apply(lambda x: extract_year(x))
+def recent_sales(town, flat_type):
 
-     df_filtered = df_filtered.loc[(df_filtered['town'] == town) & (df_filtered['flat_type'] == flat_type) 
-                                          & (df_filtered['flat_model'] == flat_model) & (df['month'].str.contains(CURRENT_YEAR)), 
-                                          ['remaining_lease', 'resale_price']]
-     
-     
-     labels = ['1-10', '11-20', '21-30', '31-40', '41-50', '51-60', '61-70', '71-80', '81-90', '91-99']
-     bins = [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 99]
-     df_filtered['lease_group'] = pd.cut(df_filtered['remaining_lease'], bins = bins, labels = labels, include_lowest = True)
-
-     df_grouped = df_filtered.groupby(df_filtered['lease_group'])['resale_price'].mean().reset_index()
-     return df_grouped, CURRENT_YEAR
+    df, recent_data_date = most_recent_year(town = town, flat_type = flat_type)
 
 
+    if recent_data_date:
 
-def recent_sales(town, flat_type, df = full_data_df):
-    current_year = CURRENT_YEAR
-
-    # Get the most 
-    contains = False
-    while contains == False:
-        most_recent = full_data_df['month'].max()
-        if current_year in most_recent:
-            break
-
-
-    # Select the month, town, flat_type, flat_model, storey_range and resale_price columns from
-    # the data where the town and flat type matches the user's input.
-
-    df_filtered = df[['month', 'town', 'flat_type', 'flat_model', 'storey_range', 'resale_price']]
-    df_filtered = df_filtered.loc[(df_filtered['town'] == town) & (df_filtered['flat_type'] == flat_type) 
-                                  & (df['month'].str.contains(current_year)), 
-                                  ['month', 'flat_type', 'flat_model', 
-                                   'storey_range', 'resale_price']].sort_values(by = 'month', ascending = False)
-
-    # Check if there are no recorded sales of flats that match the user's town and flat type
-    if df_filtered.empty:
-        return None, False
-
-    else:
+        df_filtered = full_data_df[['month', 'town', 'flat_type', 'flat_model', 'storey_range', 'resale_price']].copy()
+        df_filtered = df_filtered.loc[(df_filtered['town'] == town) & (df_filtered['flat_type'] == flat_type) 
+                                    & (df['month'].str.contains(recent_data_date)), 
+                                    ['month', 'flat_type', 'flat_model', 
+                                    'storey_range', 'resale_price']].sort_values(by = 'month', ascending = False)
+        
         df_filtered['resale_price'] = df_filtered['resale_price'].apply(lambda x: f'${x:,.0f}')
 
-        return df_filtered, True
+        return (df_filtered, True)
+
+    elif recent_data_date is False:
+        return (None, False)
+        
 
 
 

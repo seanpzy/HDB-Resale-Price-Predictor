@@ -174,21 +174,27 @@ if estimate_price:
 
         with col_11:
             with st.container(border = True, width = 'stretch'):
-                df, current_year = compare_by_lease(town = town, flat_type = flat_type, flat_model = flat_model)
+                df, recent_date_data = compare_by_lease(town = town, flat_type = flat_type, flat_model = flat_model)
 
-                fig = px.line(df, x = 'lease_group', y = 'resale_price', title = f'Average resale value in {current_year} based on remaining lease',
-                            labels = {'lease_group' : 'Remaining lease (years)', 'resale_price' : 'Resale Price ($)'}, markers = True)
+                if recent_date_data is False:
+                    st.subheader(f'No data available for {flat_type} {flat_model} flats in {town}')
 
-                st.plotly_chart(fig)
+                else:
+                    fig = px.line(df, x = 'lease_group', y = 'resale_price', 
+                                  title = f'Average resale value in {recent_date_data} based on remaining lease',
+                                  subtitle = f'Most recent year with sales that match your flat type: {recent_date_data}',
+                                  labels = {'lease_group' : 'Remaining lease (years)', 'resale_price' : 'Resale Price ($)'}, markers = True)
+
+                    st.plotly_chart(fig)   
 
         with st.container(border = True, width = 'stretch'):
-            df, available = recent_sales(town = town, flat_type = flat_type)
+            df, recent_date_data = recent_sales(town = town, flat_type = flat_type)
 
-            if available == False:
+            if recent_date_data is False:
                 st.subheader(f'No recorded sales of {flat_type} {flat_model} flats in {town}')
 
             else:
-                st.subheader(f'Recent similar sales in {current_year}')
+                st.subheader(f'Recent similar sales in {recent_date_data}')
                 st.caption(f'{len(df)} sales of {flat_type} flats in {town}')
                 st.dataframe(df, hide_index = True)
 
