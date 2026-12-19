@@ -24,10 +24,10 @@ CURRENT_YEAR = datetime.now().strftime('%Y')
 
 
 predictor_model = PricePredictorV2().to('cpu')
-predictor_model.load_state_dict(torch.load(f = 'models/model_V3.pth', map_location = torch.device('cpu')))
+predictor_model.load_state_dict(torch.load(f = 'models/model_V2/model_V2_1.pth', map_location = torch.device('cpu')))
 
 
-full_data_df = pd.read_csv('data.csv')
+full_data_df = pd.read_csv('data_folder/data.csv')
 
 
 def process_df(flat_type, flat_model, town, floor_area, storey, lease_commence_date, 

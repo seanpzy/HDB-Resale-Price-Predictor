@@ -95,13 +95,17 @@ if estimate_price:
             col_5, col_6, col_7 = st.columns([1,1,1])
 
             with col_5:
-                st.metric(label = 'Estimated resale price', value = f'${predicted_price:,}', border = True, width = 'stretch')
+                st.metric(label = 'Estimated resale price', value = f'${predicted_price:,}', delta = '± $69,000', 
+                          delta_arrow = 'off', delta_color = 'red', border = True, width = 'stretch')
 
             with col_6:
-                st.metric(label = 'Price per sqm', value = f'${(predicted_price / floor_area):,.2f}', border = True, width = 'stretch')
+                st.metric(label = 'Price per sqm', value = f'${(predicted_price / floor_area):,.2f}', 
+                          delta = f'± ${69000 / floor_area:,.2f}', delta_arrow = 'off', delta_color = 'red', 
+                          border = True, width = 'stretch')
 
             with col_7:
                 st.metric(label = 'Remaining lease', value = f'{remaining_lease_years} years {remaining_lease_months} months', 
+                        delta = f'Lease commenced: {lease_commence_date}', delta_arrow = 'off', delta_color = 'red',
                         border = True, width = 'stretch')
 
 
@@ -130,22 +134,22 @@ if estimate_price:
 
         with col_9:
             with st.container(border = True, width = 'stretch'):
-                bottom_quantile, top_quantile, num_of_sales, recent_date_data = compare_estimates(town = town, flat_type = flat_type, 
+                bottom_quantile, top_quantile, num_of_sales, recent_data_date = compare_estimates(town = town, flat_type = flat_type, 
                                                                                      flat_model = flat_model)
 
-                if recent_date_data is False:
+                if recent_data_date is False:
                     st.subheader(f'No data available for {flat_type} {flat_model} flats in {town}')
                     
 
                 elif bottom_quantile == top_quantile:
                     fig = px.scatter(title = 'Where your estimate sits', 
-                                     subtitle = f'Based on {num_of_sales} sales of {flat_type} {flat_model} flats in {town} from {recent_date_data}',
+                                     subtitle = f'Based on {num_of_sales} sales of {flat_type} {flat_model} flats in {town} from {recent_data_date}',
                                      x = [bottom_quantile], y = [0],
                                      labels = {'x' : 'Resale price', 'y' : ''})
 
                 else:
                     fig = px.line(title = 'Where your estimate sits', 
-                                subtitle = f'Based on {num_of_sales} sales of {flat_type} {flat_model} flats in {town} from {recent_date_data}', 
+                                subtitle = f'Based on {num_of_sales} sales of {flat_type} {flat_model} flats in {town} from {recent_data_date}', 
                                 x = [bottom_quantile, top_quantile], y = [0, 0], 
                                 labels = {'x' : 'Resale price', 'y' : ''}, markers = True)
 
@@ -153,10 +157,10 @@ if estimate_price:
                     fig.update_yaxes(visible = False)
 
                     fig.add_annotation(x = bottom_quantile, y = 0, text = f'Low end (10th percentile): ${bottom_quantile:,.0f}', 
-                                       showarrow = False, yshift = 25, font = dict(size = 14, color = 'white'))
+                                       showarrow = False, yshift = 25, font = dict(size = 12, color = 'white'))
                     
-                    fig.add_annotation(x = bottom_quantile, y = 0, text = f'High End: ${top_quantile:,.0f}', 
-                                       showarrow = False, yshift = 25, font = dict(size = 14, color = 'white'))
+                    fig.add_annotation(x = top_quantile, y = 0, text = f'High End: ${top_quantile:,.0f}', 
+                                       showarrow = False, yshift = 25, font = dict(size = 12, color = 'white'))
                     
                     fig.add_scatter(x = [predicted_price], y = [0], mode = 'markers', 
                                     marker = dict(size = 13, color = 'red'), name = f'Your estimated resale value: ${predicted_price:,.0f}')
@@ -168,41 +172,64 @@ if estimate_price:
 
         with col_10:
             with st.container(border = True, width = 'stretch'):
-                    df, recent_date_data = price_by_storey(town = town, flat_type = flat_type, flat_model = flat_model)
+                    df, recent_data_date = price_by_storey(town = town, flat_type = flat_type, flat_model = flat_model)
 
-                    if recent_date_data is False:
+                    if recent_data_date is False:
                         st.subheader(f'No data available for {flat_type} {flat_model} flats in {town}')
 
                     else:
-                        fig = px.bar(df, title = 'Average price by storey range for similar flats sold', x = 'resale_price', y = 'storey_range', 
-                                    labels = {'resale_price' : 'Resale Price ($)', 'storey_range' : 'Storey Range'}, orientation = 'h')
+                        fig = px.bar(df, title = f'Average price by storey range for similar flats sold in {recent_data_date}', 
+                                     x = 'resale_price', y = 'storey_range', 
+                                    labels = {'resale_price' : 'Resale Price ($)', 'storey_range' : 'Storey Range'}, 
+                                    orientation = 'h')
                         
                         st.plotly_chart(fig)
 
         with col_11:
             with st.container(border = True, width = 'stretch'):
-                df, recent_date_data = compare_by_lease(town = town, flat_type = flat_type, flat_model = flat_model)
+                df, recent_data_date = compare_by_lease(town = town, flat_type = flat_type, flat_model = flat_model)
 
-                if recent_date_data is False:
+                if recent_data_date is False:
                     st.subheader(f'No data available for {flat_type} {flat_model} flats in {town}')
 
                 else:
                     fig = px.line(df, x = 'lease_group', y = 'resale_price', 
-                                  title = f'Average resale value in {recent_date_data} based on remaining lease',
-                                  subtitle = f'Most recent year with sales that match your flat type: {recent_date_data}',
+                                  title = f'Average resale value of similar flats in {recent_data_date} based on remaining lease',
+                                  subtitle = f'Most recent year with sales that match your flat type: {recent_data_date}',
                                   labels = {'lease_group' : 'Remaining lease (years)', 'resale_price' : 'Resale Price ($)'}, markers = True)
 
                     st.plotly_chart(fig)   
 
         with st.container(border = True, width = 'stretch'):
-            df, recent_date_data = recent_sales(town = town, flat_type = flat_type, flat_model = flat_model)
+            df, recent_data_date = recent_sales(town = town, flat_type = flat_type, flat_model = flat_model)
 
-            if recent_date_data is False:
+            if recent_data_date is False:
                 st.subheader(f'No recorded sales of {flat_type} {flat_model} flats in {town}')
 
             else:
-                st.subheader(f'Recent similar sales in {recent_date_data}')
+                st.subheader(f'Recent similar sales in {recent_data_date}')
                 st.caption(f'{len(df)} sales of {flat_type} flats in {town}')
                 st.dataframe(df, hide_index = True)
+
+        col_12, col_13 = st.columns([1,1])
+
+        with col_12:
+            with st.container(border = True, width = 'stretch'):
+                st.subheader('How accurate is this model?')
+                st.write("""The model was trained on approximately 200,000 real resale HDB data ranging from 2017-2024
+                            and was tested on resale data from ranging from 2025-2026. During testing, the model was off by an average of 
+                            $69,000.
+                            The data used in this project was sourced openly from data.gov.sg 
+                            from the following link: https://data.gov.sg/datasets/d_8b84c4ee58e3cfc0ece0d773c8ca6abc/view""")
+
+        with col_13:
+            with st.container(border = True, width = 'stretch'):
+                st.subheader('Disclaimer:')
+                st.write("""The predicted price should be treated as an estimate and not a legitimate valuation.
+                            The model was trained with generalised information about resale flats such as Flat Type,
+                            Flat Model, Date of Sale, Town which the flat is located, Storey, Floor Area and Remaining Lease Left.
+                            It cannot take into account other critical factors such as the state of the economy, proximity to MRT stations,
+                            proximity to schools, renovation works and other amenities which are specific to your flat's exact location.
+                            """)
 
             
