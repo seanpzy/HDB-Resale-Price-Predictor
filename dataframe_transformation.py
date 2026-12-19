@@ -56,7 +56,7 @@ def convert_month(df):
 def convert_flat_type(df):
     df['flat_type'] = df['flat_type'].apply(lambda x: int(x[0]) 
                                             if x[0].isdigit() == True 
-                                            else(6 if x == 'MULTI-GENERATION' 
+                                            else(6 if x == 'EXECUTIVE' 
                                             else 7)) 
 
     return df

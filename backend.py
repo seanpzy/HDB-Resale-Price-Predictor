@@ -109,7 +109,7 @@ def price_trend(town, flat_type, flat_model, df = full_data_df):
         df_filtered['month'] = pd.to_datetime(df_filtered['month'])
 
         df_averaged = df_filtered.groupby(df_filtered['month'].dt.year)['resale_price'].mean().reset_index()
-        lowest_year = df_averaged['month'].min()[0:4]
+        lowest_year = str(df_averaged['month'].min())[0:4]
 
         return (df_averaged, lowest_year)
 
@@ -146,7 +146,7 @@ def compare_by_lease(town, flat_type, flat_model, df = full_data_df):
 
      if recent_data_date:
          df['remaining_lease'] = df['remaining_lease'].apply(lambda x: extract_year(x))
-         df_filtered = df['remaining_lease', 'resale_price']
+         df_filtered = df[['remaining_lease', 'resale_price']]
 
          labels = ['1-10', '11-20', '21-30', '31-40', '41-50', '51-60', '61-70', '71-80', '81-90', '91-99']
          bins = [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 99]
@@ -161,22 +161,18 @@ def compare_by_lease(town, flat_type, flat_model, df = full_data_df):
          return(None, False)
      
 
-def recent_sales(town, flat_type):
+def recent_sales(town, flat_type, flat_model):
 
-    df, recent_data_date = most_recent_year(town = town, flat_type = flat_type)
+    df, recent_data_date = most_recent_year(town = town, flat_type = flat_type, flat_model = flat_model)
 
 
     if recent_data_date:
-
-        df_filtered = full_data_df[['month', 'town', 'flat_type', 'flat_model', 'storey_range', 'resale_price']].copy()
-        df_filtered = df_filtered.loc[(df_filtered['town'] == town) & (df_filtered['flat_type'] == flat_type) 
-                                    & (df['month'].str.contains(recent_data_date)), 
-                                    ['month', 'flat_type', 'flat_model', 
-                                    'storey_range', 'resale_price']].sort_values(by = 'month', ascending = False)
-        
+        df_filtered = df[['month', 'flat_type', 'flat_model', 'storey_range', 'resale_price']]
+        df_filtered = df_filtered.sort_values(by = 'month', ascending = False)
         df_filtered['resale_price'] = df_filtered['resale_price'].apply(lambda x: f'${x:,.0f}')
 
-        return (df_filtered, True)
+        return (df_filtered, recent_data_date)
+
 
     elif recent_data_date is False:
         return (None, False)

@@ -135,6 +135,13 @@ if estimate_price:
 
                 if recent_date_data is False:
                     st.subheader(f'No data available for {flat_type} {flat_model} flats in {town}')
+                    
+
+                elif bottom_quantile == top_quantile:
+                    fig = px.scatter(title = 'Where your estimate sits', 
+                                     subtitle = f'Based on {num_of_sales} sales of {flat_type} {flat_model} flats in {town} from {recent_date_data}',
+                                     x = [bottom_quantile], y = [0],
+                                     labels = {'x' : 'Resale price', 'y' : ''})
 
                 else:
                     fig = px.line(title = 'Where your estimate sits', 
@@ -188,7 +195,7 @@ if estimate_price:
                     st.plotly_chart(fig)   
 
         with st.container(border = True, width = 'stretch'):
-            df, recent_date_data = recent_sales(town = town, flat_type = flat_type)
+            df, recent_date_data = recent_sales(town = town, flat_type = flat_type, flat_model = flat_model)
 
             if recent_date_data is False:
                 st.subheader(f'No recorded sales of {flat_type} {flat_model} flats in {town}')
